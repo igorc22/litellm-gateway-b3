@@ -1,0 +1,54 @@
+# Configuração do proxy LiteLLM. Plano de controle, nunca de domínio (ARQUITETURA.md, princípio 1):
+# auth, cotas, fallback, cache e auditoria. Regra financeira fica nos agentes e no MCP.
+
+include:
+  - models.yaml
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  # A LITELLM_SALT_KEY (lida direto do ambiente) criptografa no banco as credenciais cadastradas
+  # pela UI. Trocar o valor depois deixa essas credenciais ilegíveis.
+
+litellm_settings:
+  callbacks: ["langsmith"]
+  # Em desenvolvimento, envia cada log na hora; o padrão (512) só envia o lote cheio.
+  # Suba para o padrão quando passar a ter volume.
+  langsmith_batch_size: 1
+
+  # Descarta parâmetros que o provedor não suporta, em vez de falhar: o mesmo cliente funciona
+  # com Gemini e com Claude
+  drop_params: true
+
+  # Cache global de inferências em Redis (ARQUITETURA.md, seção 2). Só respostas idênticas
+  # (mesmo modelo, mensagens e parâmetros) são reaproveitadas.
+  cache: true
+  cache_params:
+    type: redis
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+    ttl: 3600
+
+# Retry: o dono é o gateway, só para erro transitório de provedor (429 e 5xx). Os clientes usam
+# max_retries=0 (ARQUITETURA.md, seção 3). Erro de autenticação ou requisição inválida não repete.
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 2
+  timeout: 120
+  allowed_fails: 3
+  cooldown_time: 30
+  retry_policy:
+    RateLimitErrorRetries: 2
+    InternalServerErrorRetries: 2
+    TimeoutErrorRetries: 1
+    AuthenticationErrorRetries: 0
+    BadRequestErrorRetries: 0
+    ContentPolicyViolationErrorRetries: 0
+  redis_host: os.environ/REDIS_HOST
+  redis_port: os.environ/REDIS_PORT
+  redis_password: os.environ/REDIS_PASSWORD
+  fallbacks:
+    - gemini-flash: ["claude-sonnet"]
+    - gemini-pro: ["claude-sonnet"]
+    - claude-sonnet: ["gemini-pro"]

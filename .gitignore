@@ -1,0 +1,9 @@
+# Chaves e ambiente local
+.env
+
+# Material local do Claude Code (planos e specs do superpowers)
+.claude/
+
+# Agentic
+AGENTS.md
+CLAUDE.md
