@@ -1,6 +1,6 @@
 # LiteLLM: gateway do ecossistema B3
 
-Ambiente de execução do [LiteLLM](https://docs.litellm.ai) para os projetos de inteligência financeira. Não há código aqui: só a configuração que fica fora da imagem. O gateway é o plano de controle do ecossistema (chaves, cotas, fallback entre provedores, cache e traces) e, nas fases seguintes, a porta de entrada de MCP e A2A. Regra de domínio nunca entra aqui. O desenho completo está em [`../ARQUITETURA.md`](../ARQUITETURA.md).
+Ambiente de execução do [LiteLLM](https://docs.litellm.ai) para os projetos de inteligência financeira. A pasta guarda o que fica fora da imagem do Docker (configuração, `.env`, init do banco) e os scripts e notebooks que testam o gateway. Hoje ele roteia modelos, controla chaves e cotas, faz fallback entre provedores, cacheia respostas e manda os traces ao LangSmith. MCP e A2A passam por ele nas fases seguintes. Regra de domínio fica de fora. O desenho completo está em [`../ARQUITETURA.md`](../ARQUITETURA.md).
 
 ## O que sobe
 
@@ -58,7 +58,7 @@ Os agentes não usam a master key. Crie uma chave virtual por agente, com orçam
 
 ## LangSmith
 
-O callback `langsmith` está ligado no `config.yaml`. Preencha `LANGSMITH_API_KEY` e `LANGSMITH_PROJECT` no `.env` e cada chamada aparece como um run no projeto. Duas coisas para saber:
+O callback `langsmith` já está ligado no `config.yaml`. Com `LANGSMITH_API_KEY` e `LANGSMITH_PROJECT` preenchidos no `.env`, cada chamada vira um run no projeto. Dois detalhes:
 
 - `langsmith_batch_size: 1` envia cada log na hora, bom para desenvolver. Com volume, remova a linha e volte ao padrão do LiteLLM.
 - A regra do pipeline de não usar `LANGSMITH_PROJECT` junto com `AGENT_ID` vale para o SDK do LangGraph. O callback do LiteLLM lê o `LANGSMITH_PROJECT` normalmente.
@@ -70,6 +70,6 @@ Os blocos `mcp_servers` e `agents` do `config.yaml` estão comentados, prontos p
 ## Pendências e cuidados
 
 - Fixe `LITELLM_IMAGE` numa versão estável no `.env` antes de sair do desenvolvimento. O padrão `main-stable` anda sozinho.
-- Os IDs de modelo do `models.yaml` vieram dos outros projetos e da família atual de modelos. Confirme nos catálogos dos provedores ao subir pela primeira vez.
+- Os IDs de Gemini do `models.yaml` vieram do pipeline. Os de Claude e do embedding eu não conferi no catálogo dos provedores; teste cada alias na primeira subida.
 - `LITELLM_SALT_KEY` não pode mudar depois que há credenciais cadastradas pela UI.
 - `docker compose down -v` apaga chaves virtuais e histórico de gastos.
