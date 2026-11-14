@@ -33,6 +33,12 @@ services:
       timeout: 10s
       retries: 5
       start_period: 60s
+    # default: fala com o postgres e o redis, que ficam só nessa rede privada.
+    # agentes-net: chega nos servidores MCP e nos agentes A2A dos outros projetos, por apelido DNS
+    # (ex.: http://mcp-b3:8000/mcp).
+    networks:
+      - default
+      - agentes-net
     restart: unless-stopped
 
   # Postgres compartilhado do ecossistema (ARQUITETURA.md, seção 2): o banco `litellm` guarda chaves,
@@ -72,3 +78,9 @@ services:
 
 volumes:
   postgres_data:
+
+# Rede do ecossistema, compartilhada entre os projetos. Crie uma vez antes do primeiro `up`:
+#   docker network create agentes-net
+networks:
+  agentes-net:
+    external: true

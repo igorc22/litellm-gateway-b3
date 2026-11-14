@@ -63,6 +63,18 @@ O callback `langsmith` já está ligado no `config.yaml`. Com `LANGSMITH_API_KEY
 - `langsmith_batch_size: 1` envia cada log na hora, bom para desenvolver. Com volume, remova a linha e volte ao padrão do LiteLLM.
 - A regra do pipeline de não usar `LANGSMITH_PROJECT` junto com `AGENT_ID` vale para o SDK do LangGraph. O callback do LiteLLM lê o `LANGSMITH_PROJECT` normalmente.
 
+## Rede do ecossistema
+
+Os projetos têm composes separados e conversam pela rede Docker `agentes-net`, que não pertence a nenhum deles. Crie uma vez, antes do primeiro `up` de qualquer projeto:
+
+```bash
+docker network create agentes-net
+```
+
+O LiteLLM entra nela e no `default`, onde ficam o Postgres e o Redis, que nenhum outro projeto enxerga. O MCP B3 entra só em `agentes-net`, com o apelido `mcp-b3`, então o gateway o chama em `http://mcp-b3:8000/mcp`. Um serviço novo (RAG, agente de carteira) entra do mesmo jeito: declara `agentes-net` como `external: true` e escolhe um apelido.
+
+Por que não `host.docker.internal`: o MCP publica a porta só em `127.0.0.1`, e um container não alcança a porta do host que escuta só no loopback. Publicar em `0.0.0.0` resolveria, e deixaria um servidor sem login aberto para a rede local.
+
 ## MCP e A2A (Fase 5)
 
 Os blocos `mcp_servers` e `agents` do `config.yaml` estão comentados, prontos para ligar. Antes de ligar o MCP B3, ele precisa do transporte HTTP/SSE e de um serviço na rede do Compose, porque hoje só fala stdio. O gateway de MCP responde em `http://localhost:4000/mcp/` e o de A2A em `http://localhost:4000/a2a/<agente>`, ambos com a chave virtual do chamador.
