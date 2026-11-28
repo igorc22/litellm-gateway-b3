@@ -1,6 +1,12 @@
 # LiteLLM: gateway do ecossistema B3
 
-Ambiente de execução do [LiteLLM](https://docs.litellm.ai) para os projetos de inteligência financeira. A pasta guarda o que fica fora da imagem do Docker (configuração, `.env`, init do banco) e os scripts e notebooks que testam o gateway. Hoje ele roteia modelos, controla chaves e cotas, faz fallback entre provedores, cacheia respostas e manda os traces ao LangSmith. MCP e A2A passam por ele nas fases seguintes. Regra de domínio fica de fora. O desenho completo está em [`../ARQUITETURA.md`](../ARQUITETURA.md).
+Ambiente de execução do [LiteLLM](https://docs.litellm.ai) para os projetos de inteligência financeira. A pasta guarda o que fica fora da imagem do Docker (configuração, `.env`, init do banco) e os notebooks que testam o gateway. Ele roteia modelos, controla chaves e cotas, faz fallback entre provedores, cacheia respostas e manda os traces ao LangSmith. O MCP B3 e o agente do pipeline (A2A) já estão cadastrados nele. Regra de domínio fica de fora.
+
+## Desenho
+
+![Arquitetura do gateway: clientes chamam o LiteLLM, que usa Postgres e Redis no compose próprio, fala com o MCP Financeiro e com o agente Pipeline B3 pela rede agentes-net e roteia modelos e traces para Gemini, Claude e LangSmith](docs/img/litellm-arquitetura.png)
+
+Os clientes chamam um endpoint só, e o proxy decide para onde cada pedido vai. O Postgres e o Redis ficam na rede privada do compose. O MCP Financeiro e o agente Pipeline B3 têm compose próprio e chegam ao gateway pela rede `agentes-net`. O verde marca o que já está no código e o cinza o que ainda não existe.
 
 ## O que sobe
 
@@ -10,14 +16,21 @@ Ambiente de execução do [LiteLLM](https://docs.litellm.ai) para os projetos de
 | `postgres` | `pgvector/pgvector:pg17` | Banco `litellm` (chaves, gastos) e banco `agentes` (reservado ao RAG e à memória) |
 | `redis` | `redis:7-alpine` | Cache de inferência e estado do roteador |
 
-Tudo escuta só em `127.0.0.1`. O Postgres e o Redis não têm porta publicada.
+Tudo o que tem porta publicada escuta só em `127.0.0.1`. O Postgres e o Redis não têm porta publicada: o `litellm` os alcança pelo nome (`postgres:5432` e `redis:6379`) na rede `default` do compose, então a porta no host não serviria para o gateway e só abriria mais uma entrada para o banco, que guarda chaves virtuais e gastos, e para o cache. Eles também ficam fora da `agentes-net`, e por isso o MCP B3 e o agente do pipeline não os enxergam. A consequência é que nada no host conecta neles direto. Para olhar por dentro, entre pelo container:
+
+```bash
+docker compose exec postgres psql -U litellm -d litellm
+docker compose exec redis sh -c 'redis-cli -a "$REDIS_PASSWORD"'
+```
+
+Se um dia você precisar de um cliente gráfico, publique a porta com `127.0.0.1:5432:5432` no serviço `postgres`, nunca só `5432:5432`, que abriria o banco para a rede local.
 
 ## Arquivos
 
 | Arquivo | O que faz |
 |---|---|
 | `docker-compose.yml` | Os três serviços, healthchecks e volumes |
-| `config.yaml` | Auth, banco, cache, retry e fallback, callback do LangSmith, e os blocos de MCP e A2A (comentados) |
+| `config.yaml` | Auth, banco, cache, retry e fallback, callback do LangSmith |
 | `models.yaml` | Catálogo de modelos com aliases estáveis. Entra no `config.yaml` por `include` |
 | `.env.example` | Modelo do `.env`, onde ficam todas as chaves |
 | `postgres/init/` | SQL que roda só na primeira subida, com o banco `agentes` e a extensão `vector` |
@@ -75,9 +88,13 @@ O LiteLLM entra nela e no `default`, onde ficam o Postgres e o Redis, que nenhum
 
 Por que não `host.docker.internal`: o MCP publica a porta só em `127.0.0.1`, e um container não alcança a porta do host que escuta só no loopback. Publicar em `0.0.0.0` resolveria, e deixaria um servidor sem login aberto para a rede local.
 
-## MCP e A2A (Fase 5)
+## MCP e A2A
 
-Os blocos `mcp_servers` e `agents` do `config.yaml` estão comentados, prontos para ligar. Antes de ligar o MCP B3, ele precisa do transporte HTTP/SSE e de um serviço na rede do Compose, porque hoje só fala stdio. O gateway de MCP responde em `http://localhost:4000/mcp/` e o de A2A em `http://localhost:4000/a2a/<agente>`, ambos com a chave virtual do chamador.
+Servidores MCP e agentes A2A são cadastrados pela UI e ficam no Postgres, não no `config.yaml`. O gateway de MCP responde em `http://localhost:4000/mcp/` e o de A2A em `http://localhost:4000/a2a/<agente>`, ambos com a chave virtual do chamador.
+
+![Aba Agents da UI do LiteLLM com o agente pipeline-b3 cadastrado e o status Needs Setup](docs/img/litellm-ui-agents.png)
+
+O `pipeline-b3` está cadastrado na aba Agents, apontando para `http://pipeline-b3:10001` pela rede `agentes-net`. O status `Needs Setup` não diz respeito ao servidor: a UI o mostra enquanto o agente não tem chave virtual associada nem JWT configurado.
 
 ## Pendências e cuidados
 
