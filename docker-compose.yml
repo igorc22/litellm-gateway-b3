@@ -41,7 +41,7 @@ services:
       - agentes-net
     restart: unless-stopped
 
-  # Postgres compartilhado do ecossistema (ARQUITETURA.md, seção 2): o banco `litellm` guarda chaves,
+  # Postgres compartilhado do ecossistema: o banco `litellm` guarda chaves,
   # usuários e gastos; o banco `agentes` (com pgvector) fica reservado para o RAG, a memória de longo
   # prazo e o checkpointer do LangGraph. O init só roda quando o volume está vazio.
   postgres:
