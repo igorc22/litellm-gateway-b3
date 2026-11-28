@@ -1,4 +1,4 @@
-# Configuração do proxy LiteLLM. Plano de controle, nunca de domínio (ARQUITETURA.md, princípio 1):
+# Configuração do proxy LiteLLM. Plano de controle, nunca de domínio:
 # auth, cotas, fallback, cache e auditoria. Regra financeira fica nos agentes e no MCP.
 
 include:
@@ -20,8 +20,6 @@ litellm_settings:
   # com Gemini e com Claude
   drop_params: true
 
-  # Cache global de inferências em Redis (ARQUITETURA.md, seção 2). Só respostas idênticas
-  # (mesmo modelo, mensagens e parâmetros) são reaproveitadas.
   cache: true
   cache_params:
     type: redis
@@ -35,7 +33,7 @@ litellm_settings:
   user_url_allowed_hosts: ["pipeline-b3"]
 
 # Retry: o dono é o gateway, só para erro transitório de provedor (429 e 5xx). Os clientes usam
-# max_retries=0 (ARQUITETURA.md, seção 3). Erro de autenticação ou requisição inválida não repete.
+# max_retries=0. Erro de autenticação ou requisição inválida não repete.
 router_settings:
   routing_strategy: simple-shuffle
   num_retries: 2
