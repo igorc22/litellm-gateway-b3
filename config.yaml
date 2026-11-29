@@ -10,6 +10,11 @@ general_settings:
   # A LITELLM_SALT_KEY (lida direto do ambiente) criptografa no banco as credenciais cadastradas
   # pela UI. Trocar o valor depois deixa essas credenciais ilegíveis.
 
+  # A UI pede as duas para mostrar o prompt e a resposta no detalhe da chamada. O prompt fica
+  # guardado no Postgres e faz o banco crescer a cada análise.
+  store_model_in_db: true
+  store_prompts_in_spend_logs: true
+
 litellm_settings:
   callbacks: ["langsmith"]
   # Em desenvolvimento, envia cada log na hora; o padrão (512) só envia o lote cheio.
