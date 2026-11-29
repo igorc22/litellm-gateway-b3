@@ -1,6 +1,6 @@
 # Um gateway na frente de tudo: as decisões por trás do LiteLLM do ecossistema
 
-Montei este ambiente para ter um ponto único entre os agentes e o que eles consomem: modelos de linguagem, servidores MCP e, mais adiante, outros agentes por A2A. Eu também queria aprender a operar o LiteLLM de verdade, com uma peça real do ecossistema atrás dele em vez de um exemplo de documentação. A primeira peça foi o servidor MCP da B3.
+Montei este ambiente para ter um ponto único entre os agentes e o que eles consomem: modelos de linguagem, servidores MCP e outros agentes por A2A. Eu também queria aprender a operar o LiteLLM de verdade, com peças reais do ecossistema atrás dele em vez de exemplos de documentação. A primeira peça foi o servidor MCP da B3, e a segunda foi o agente do pipeline, por A2A.
 
 ## Só configuração, sem imagem própria
 
@@ -34,15 +34,23 @@ No lugar disso criei uma rede Docker própria, `agentes-net`, que não pertence 
 
 ## O cadastro mora no banco
 
-Cadastrei o servidor pela interface do LiteLLM, com transporte HTTP e sem autenticação. Esse caminho grava no Postgres, e confirmei reiniciando o gateway: o servidor continuou lá, e a linha estava na tabela de servidores MCP do banco do LiteLLM.
+Cadastrei o servidor pela interface do LiteLLM, com transporte HTTP e sem autenticação. Esse caminho grava no Postgres, e confirmei reiniciando o gateway: o servidor continuou lá, e a linha estava na tabela de servidores MCP do banco do LiteLLM. O agente A2A seguiu o mesmo caminho.
 
-O que eu escrever no `config.yaml` não vai para o banco, e quem edita pela interface não enxerga o que veio do arquivo. Os dois caminhos convivem, mas eu preciso escolher uma fonte para cada coisa. Por enquanto a interface é a fonte, porque estou aprendendo e quero ver o efeito de cada campo na hora. Quando o cadastro precisar de revisão em pull request, passo a fonte para o arquivo. Um `down -v` apaga o volume do Postgres e leva o cadastro junto, algo que preciso lembrar ao mexer no ambiente.
+O que eu escrever no `config.yaml` não vai para o banco, e quem edita pela interface não enxerga o que veio do arquivo. Os dois caminhos convivem, mas eu preciso escolher uma fonte para cada coisa. Cheguei a deixar blocos de exemplo para MCP e A2A comentados no arquivo, esperando o primeiro registro real, e depois os apaguei: com a interface eu vejo o efeito de cada campo na hora, e é isso que eu quero enquanto aprendo. Quando tudo estiver configurado, passo os cadastros para o `config.yaml`, porque aí o ambiente sobe pronto e dá para repetir a execução sem refazer cada cadastro à mão. Até lá, um `down -v` apaga o volume do Postgres e leva os cadastros junto, algo que preciso lembrar ao mexer no ambiente.
 
 ## O prefixo que o gateway põe nas tools
 
 Ao listar as tools pelo gateway, cada nome vem com o alias do servidor na frente: `b3_finance-get_stock_quote`, e não `get_stock_quote`. A chamada que fiz pelo gateway, com uma tool de indicadores do Banco Central que não exige chave, voltou sem erro, então o caminho completo funciona.
 
 O prefixo tem uma consequência para a migração. Quando o pipeline passar a usar o gateway, o nome da tool muda no cliente, e a flag que desliga o gateway precisa devolver o nome original. Os prompts e os testes que citam o nome da tool entram na mesma conta.
+
+## O agente do pipeline entra por A2A
+
+O pipeline expõe um servidor A2A que roda como serviço próprio no compose dele, dentro da `agentes-net` com o apelido `pipeline-b3`, e publica o Agent Card no endereço padrão. Cadastrei esse agente na aba Agents da interface apontando para `http://pipeline-b3:10001`, a mesma lógica de apelido que já valia para o MCP.
+
+O gateway não aceita, por padrão, uma URL de rede interna cadastrada pela interface. Eu podia desligar essa checagem, mas preferi liberar só o host do agente em `user_url_allowed_hosts`, no `config.yaml`: uma lista curta mantém a proteção para qualquer outro endereço, ao custo de acrescentar um apelido a cada agente novo. É o único pedaço do cadastro A2A que mora no arquivo.
+
+A interface mostra o agente como pendente de configuração. O servidor está de pé e responde, então o aviso não vem dele: a interface o exibe enquanto o agente não tem chave virtual associada nem JWT configurado, e deve sumir quando eu criar a chave.
 
 ## O que ainda não resolvi
 
@@ -53,5 +61,6 @@ Fora os modelos, ficam estas pendências:
 - Tudo o que chamei até aqui usou a chave de administrador. Falta uma chave virtual por agente, com orçamento e a lista de tools que ela pode usar, que é o motivo de ter um gateway.
 - O MCP segue sem autenticação, e dentro da `agentes-net` qualquer container que entre na rede o alcança. O gateway não protege esse caminho.
 - Só testei uma tool de dados abertos. As de cotação e de notícias dependem das chaves da Brapi e da Tavily, e ainda não passaram pelo gateway.
-- Não decidi quando o cadastro deixa de ser feito pela interface e vira arquivo versionado.
-- O A2A e o segundo servidor MCP, o do RAG, ainda não existem. Os blocos deles estão comentados no `config.yaml` esperando o primeiro agente real para registrar.
+- O agente A2A está cadastrado, mas nenhuma chamada passou por ele, e ele ainda não tem chave virtual. Falta também propagar o trace context nessa chamada, para o LangSmith juntar os dois lados.
+- Passar os cadastros da interface para o `config.yaml` fica para quando tudo estiver configurado. Ainda não defini o que entra primeiro nem como migrar sem perder o que já está no banco.
+- O segundo servidor MCP, o do RAG, ainda não existe. Quando existir, ele entra pela interface, como o primeiro.
