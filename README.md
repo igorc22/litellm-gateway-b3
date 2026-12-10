@@ -53,6 +53,8 @@ Depois de mexer no `config.yaml` ou no `models.yaml`: `docker compose restart li
 
 Para quem clona o ecossistema. Os cadastros que antes eram feitos pela UI estão em arquivo e em script, e o inventário de cada item, com a origem, está em `bootstrap/inventario.md`.
 
+Enquanto o gateway em uso não migra para o arquivo (pendência abaixo), o `config.yaml` não inclui o `servidores.yaml`. Num ambiente novo, acrescente `- servidores.yaml` à lista `include` do `config.yaml` antes do `up`; sem isso, o bootstrap para com "não achei b3_finance".
+
 ```bash
 docker network create agentes-net                     # uma vez
 cp .env.example .env                                  # e preencha
