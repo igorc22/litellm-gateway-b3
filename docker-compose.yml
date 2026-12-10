@@ -53,6 +53,13 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    # agentes-net: a carteira grava a memória no banco `agentes`, com o papel carteira_memoria
+    # (postgres/migracoes/). O banco `litellm` continua fechado para esse papel.
+    networks:
+      default:
+      agentes-net:
+        aliases:
+          - postgres-agentes
     # Sem `ports`: só a rede do Compose enxerga o banco. Para um cliente SQL, descomente:
     # ports:
     #   - "127.0.0.1:5432:5432"
