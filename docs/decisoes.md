@@ -52,6 +52,22 @@ O gateway não aceita, por padrão, uma URL de rede interna cadastrada pela inte
 
 A interface mostra o agente como pendente de configuração. O servidor está de pé e responde, então o aviso não vem dele: a interface o exibe enquanto o agente não tem chave virtual associada nem JWT configurado, e deve sumir quando eu criar a chave.
 
+## A memória da carteira mora no banco `agentes`
+
+O orquestrador de carteira passou a guardar memória entre um diagnóstico e outro: o perfil que o investidor declarou, o último diagnóstico calculado e as teses dele, com busca por semelhança. O banco `agentes` existia para isso desde o começo, com o pgvector ligado, mas ficava só na rede privada deste compose, onde nenhum outro projeto chegava.
+
+Coloquei o Postgres também na `agentes-net`, com o apelido `postgres-agentes`, e criei um papel só para a carteira. Ele entra no banco `agentes`, num schema próprio, e não consegue abrir o banco `litellm`, onde estão chaves e gastos, porque tirei o acesso público dos bancos `litellm` e `postgres`. O superusuário segue sendo o do gateway, e a carteira nunca o vê.
+
+Considerei três caminhos para o banco da carteira:
+
+- Um SQLite no volume do container da carteira, que dispensava mexer aqui, mas deixava o pgvector e o isolamento entre coleções sem prova, e viraria um passo a jogar fora.
+- Um Postgres próprio no compose da carteira, que duplica banco, backup e senha num ecossistema que já tem um.
+- O banco `agentes` deste compose, que já tinha a extensão e foi pensado para isso.
+
+Fiquei com o terceiro. O custo é que o Postgres agora fica ao alcance de qualquer container da `agentes-net`, protegido só pela senha de cada papel. Para um projeto de estudo isso basta.
+
+O papel nasceu de um script em `postgres/migracoes/`, rodado à mão, e não do `init`. O `init` só roda com o volume vazio, e recriar o volume apagaria chaves virtuais, gastos e cadastros de MCP e A2A. O script confere antes de criar, então pode rodar de novo, e fixa o `search_path` do papel no schema da carteira, para as tabelas que o LangGraph cria no primeiro uso caírem lá e não no `public`.
+
 ## O que ainda não resolvi
 
 Os aliases de modelo estão configurados e nenhum recebeu uma chamada real, porque as chaves de Gemini, Claude e LangSmith ainda estão vazias no `.env`. Também não conferi os identificadores de Claude e do embedding no catálogo dos provedores. O callback do LangSmith está ligado sem nenhum trace enviado, e o fallback entre provedores nunca foi disparado, então os dois são hoje apenas configuração.
@@ -64,3 +80,4 @@ Fora os modelos, ficam estas pendências:
 - O agente A2A está cadastrado, mas nenhuma chamada passou por ele, e ele ainda não tem chave virtual. Falta também propagar o trace context nessa chamada, para o LangSmith juntar os dois lados.
 - Passar os cadastros da interface para o `config.yaml` fica para quando tudo estiver configurado. Ainda não defini o que entra primeiro nem como migrar sem perder o que já está no banco.
 - O segundo servidor MCP, o do RAG, ainda não existe. Quando existir, ele entra pela interface, como o primeiro.
+- O Postgres na `agentes-net` responde a qualquer container da rede que tenha a senha de um papel. Se outro projeto ganhar papel próprio, cada um precisa do seu schema e do seu script em `postgres/migracoes/`.
