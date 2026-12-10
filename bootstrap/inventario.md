@@ -58,6 +58,26 @@ Origem: **arquivo** (já sobe com o `config.yaml`, o `models.yaml` ou o `.env`),
 | `mcp-server-b3-finance` | `BRAPI_TOKEN`, `TAVILY_API_KEY`, `NEWS_API_KEY`, `LOG_LEVEL` | nenhuma: o MCP não fala com o gateway |
 | `pipeline-inteligencia-financeira-b3` | `GEMINI_API_KEY`, `BRAPI_API_KEY`, `TAVILY_API_KEY`, `NEWS_API_KEY`, `LOG_LEVEL`, `DEEPEVAL_TELEMETRY_OPT_OUT` | nenhuma: o pipeline original não passa pelo gateway |
 
+## O que o `config.yaml` aceita (G5)
+
+Conferido em 2026-12-10 no código do LiteLLM 1.109.1 do container (`proxy_server.py`, `agent_registry.py`, `mcp_server_manager.py` e `key_management_endpoints.py`):
+
+- `mcp_servers`: aceita `alias`, `url`, `transport`, `auth_type`, `description` e um `server_id` fixo. Não aceita a lista `allowed_tools` do servidor. A restrição de tools continua valendo pela permissão de cada chave (`mcp_tool_permissions`), que é o que de fato separa o que cada cliente enxerga.
+- `agents` (ou `agent_list`): aceita `agent_name` e `agent_card_params` (o cartão, com a URL). O id de um agente do arquivo é derivado do nome e do cartão, e um cadastro no banco com o mesmo nome vence o do arquivo. Para o arquivo valer, o cadastro antigo da interface tem de sair, e a permissão de agente das chaves tem de apontar para o id novo.
+- `guardrails`: aceita a definição do guardrail. A ligação a uma chave não fica no arquivo: é o campo `guardrails` da chave, gravado nos metadados dela pela API.
+
+Daí a divisão:
+
+| Vai para o arquivo | Vai para o script |
+| :--- | :--- |
+| o servidor `b3_finance` com o `server_id` de hoje, para as permissões das chaves continuarem apontando para ele | o time `projeto_pessoal` |
+| os agentes `pipeline-b3-mcp` e `pipeline-b3`, com o cartão | as duas chaves, com o valor do `.env` de cada projeto, modelos, orçamento e as tools do `b3_finance` |
+| a definição do guardrail, quando ele existir | a permissão de agente de cada chave, resolvida pelo nome do agente no momento do bootstrap |
+| | a ligação do guardrail à chave `carteira_b3` |
+| | a permissão própria do agente `pipeline-b3-mcp` sobre as tools do `b3_finance`, se o arquivo não a aceitar |
+
+A migração do Postgres continua como script SQL rodado à mão, antes do bootstrap.
+
 ## Ordem para subir do zero
 
 1. `docker network create agentes-net`.
