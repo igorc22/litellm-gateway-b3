@@ -17,6 +17,7 @@ services:
     volumes:
       - ./config.yaml:/app/config.yaml:ro
       - ./models.yaml:/app/models.yaml:ro
+      - ./guardrails.yaml:/app/guardrails.yaml:ro
     depends_on:
       postgres:
         condition: service_healthy
