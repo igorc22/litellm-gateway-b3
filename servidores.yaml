@@ -1,0 +1,75 @@
+# Servidores MCP e agentes A2A do ecossistema, gerados a partir do cadastro feito pela interface
+# (bootstrap/inventario.md). Entram no gateway pelo include do config.yaml.
+# O server_id fixo mantém as permissões das chaves apontando para o mesmo servidor depois de sair do banco.
+# Os campos que o gateway acrescenta ao publicar o cartão (provider, security, supportedInterfaces) ficam de fora.
+mcp_servers:
+  b3_finance:
+    server_id: 7c75f3dc-144d-4eea-947b-571a82501818
+    alias: b3_finance
+    url: http://mcp-b3:8000/mcp
+    transport: http
+agents:
+- agent_name: pipeline-b3
+  agent_card_params:
+    url: http://pipeline-b3:10001
+    name: Pipeline B3
+    skills:
+    - id: analisar_acao
+      name: Analisar ação da B3
+      tags:
+      - b3
+      - ações
+      - análise fundamentalista
+      - risco
+      examples:
+      - Analise VALE3
+      - WEGE3
+      description: 'Recebe um ticker da B3 (ex: VALE3), sozinho ou numa frase, um por mensagem. A análise leva de
+        20 a 30 segundos.'
+    version: 1.0.0
+    description: 'Analisa uma ação da B3: dados de mercado, métricas de risco, notícias, contexto do setor e, quando
+      há anomalia, o diagnóstico da causa. Devolve um relatório em markdown e o mesmo relatório estruturado em JSON.
+      Não recomenda compra nem venda.'
+    capabilities:
+      streaming: true
+    protocolVersion: '1.0'
+    defaultInputModes:
+    - text/plain
+    defaultOutputModes:
+    - text/markdown
+    - application/json
+- agent_name: pipeline-b3-mcp
+  agent_card_params:
+    url: http://pipeline-b3-mcp:10001
+    name: Pipeline B3
+    skills:
+    - id: analisar_acao
+      name: Analisar ação da B3
+      tags:
+      - b3
+      - ações
+      - análise fundamentalista
+      - risco
+      examples:
+      - Analise VALE3
+      - WEGE3
+      description: 'Recebe um ticker da B3 (ex: VALE3), sozinho ou numa frase, um por mensagem. A análise leva de
+        20 a 30 segundos.'
+    version: 1.0.0
+    description: 'Analisa uma ação da B3: dados de mercado, métricas de risco, notícias, contexto do setor e, quando
+      há anomalia, o diagnóstico da causa. Devolve um relatório em markdown e o mesmo relatório estruturado em JSON.
+      Não recomenda compra nem venda.'
+    capabilities:
+      streaming: true
+    protocolVersion: '1.0'
+    defaultInputModes:
+    - text/plain
+    defaultOutputModes:
+    - text/markdown
+    - application/json
+  object_permission:
+    mcp_servers:
+    - 7c75f3dc-144d-4eea-947b-571a82501818
+    mcp_tool_permissions:
+      7c75f3dc-144d-4eea-947b-571a82501818:
+      - '*'

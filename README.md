@@ -34,6 +34,9 @@ Se um dia você precisar de um cliente gráfico, publique a porta com `127.0.0.1
 | `models.yaml` | Catálogo de modelos com aliases estáveis. Entra no `config.yaml` por `include` |
 | `.env.example` | Modelo do `.env`, onde ficam todas as chaves |
 | `postgres/init/` | SQL que roda só na primeira subida, com o banco `agentes` e a extensão `vector` |
+| `postgres/migracoes/` | SQL rodado à mão com o volume já existente: o papel e o schema da memória da carteira |
+| `servidores.yaml` | O servidor MCP `b3_finance` e os agentes A2A, no formato que o `config.yaml` aceita |
+| `bootstrap/` | O inventário do que o gateway precisa, a descrição das chaves (`gateway.yaml`), o script que cria time e chaves pela API e o teste num gateway isolado |
 
 ## Como rodar
 
@@ -45,6 +48,31 @@ curl http://localhost:4000/health/liveliness
 ```
 
 Depois de mexer no `config.yaml` ou no `models.yaml`: `docker compose restart litellm`.
+
+## Subir do zero
+
+Para quem clona o ecossistema. Os cadastros que antes eram feitos pela UI estão em arquivo e em script, e o inventário de cada item, com a origem, está em `bootstrap/inventario.md`.
+
+Enquanto o gateway em uso não migra para o arquivo (pendência abaixo), o `config.yaml` não inclui o `servidores.yaml`. Num ambiente novo, acrescente `- servidores.yaml` à lista `include` do `config.yaml` antes do `up`; sem isso, o bootstrap para com "não achei b3_finance".
+
+```bash
+docker network create agentes-net                     # uma vez
+cp .env.example .env                                  # e preencha
+docker compose up -d
+docker compose exec -T postgres psql -U litellm -d postgres   -v senha="$(grep '^CARTEIRA_MEMORIA_PASSWORD=' .env | cut -d= -f2-)" < postgres/migracoes/02-carteira-memoria.sql
+uv run bootstrap/bootstrap.py --simular               # mostra o que vai criar
+uv run bootstrap/bootstrap.py                         # cria o time e as chaves
+uv run bootstrap/conferir.py                          # confere servidor MCP e agentes
+```
+
+O bootstrap cria cada chave com o valor que já está no `.env` do projeto dono, então ele precisa dos projetos lado a lado na mesma pasta e com o `.env` preenchido:
+
+| Projeto | Variável no próprio `.env` | Chave que o bootstrap cria |
+| :--- | :--- | :--- |
+| `pipeline-inteligencia-financeira-b3-mcp` | `LITELLM_API_KEY` (um valor `sk-` escolhido por você) | `pipeline_inteligencia_b3` |
+| `pipeline-analise-carteira-investimentos` | `LITELLM_API_KEY` (idem) e `CARTEIRA_MEMORIA_URL` | `carteira_b3` |
+
+O script pode rodar de novo: ele procura o time e as chaves pelo alias e só muda o que difere, sem imprimir chave. `bash bootstrap/teste/rodar.sh` sobe um gateway à parte, na porta 4100 e com volume próprio, roda a migração e o bootstrap duas vezes, confere e derruba tudo.
 
 ## Aliases de modelo
 
@@ -90,7 +118,7 @@ Por que não `host.docker.internal`: o MCP publica a porta só em `127.0.0.1`, e
 
 ## MCP e A2A
 
-Servidores MCP e agentes A2A são cadastrados pela UI e ficam no Postgres, não no `config.yaml`. O gateway de MCP responde em `http://localhost:4000/mcp/` e o de A2A em `http://localhost:4000/a2a/<agente>`, ambos com a chave virtual do chamador.
+Servidores MCP e agentes A2A foram cadastrados pela UI e ficam no Postgres. A mesma configuração está agora em `servidores.yaml`; o gateway em uso passa a lê-la quando o `config.yaml` incluir esse arquivo e os cadastros da UI saírem do banco, porque um cadastro no banco com o mesmo nome vence o do arquivo. O teste do bootstrap já sobe com ele. O gateway de MCP responde em `http://localhost:4000/mcp/` e o de A2A em `http://localhost:4000/a2a/<agente>`, ambos com a chave virtual do chamador.
 
 ![Aba Agents da UI do LiteLLM com o agente pipeline-b3 cadastrado e o status Needs Setup](docs/img/litellm-ui-agents.png)
 
