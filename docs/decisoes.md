@@ -68,6 +68,14 @@ Fiquei com o terceiro. O custo é que o Postgres agora fica ao alcance de qualqu
 
 O papel nasceu de um script em `postgres/migracoes/`, rodado à mão, e não do `init`. O `init` só roda com o volume vazio, e recriar o volume apagaria chaves virtuais, gastos e cadastros de MCP e A2A. O script confere antes de criar, então pode rodar de novo, e fixa o `search_path` do papel no schema da carteira, para as tabelas que o LangGraph cria no primeiro uso caírem lá e não no `public`.
 
+## O que foi feito pela interface agora sobe sozinho
+
+Até aqui, quem clonasse o ecossistema e subisse o gateway ficaria sem o servidor MCP, sem os agentes A2A, sem o time e sem as chaves, porque tudo isso eu tinha cadastrado pela interface, e a interface grava só no Postgres. Levantei esses itens, um por um, lendo a API de administração e os projetos que dependem do gateway, e separei o que o arquivo de configuração aceita do que só a API cria.
+
+O servidor e os agentes foram para um arquivo próprio, incluído no de configuração. O servidor mantém o id que já tinha no banco, para as chaves continuarem apontando para ele. O time e as chaves ficaram num script que lê uma descrição em YAML e chama a API. Ele procura cada item pelo alias e só muda o que difere, então rodar de novo não duplica nada, e cria cada chave com o valor que o projeto dono já tem no próprio `.env`, para nenhum `.env` precisar mudar depois. O script nunca mostra chave: até as mensagens de erro do gateway, que às vezes ecoam o que receberam, passam por uma troca antes de aparecer.
+
+Testei num segundo gateway, com outro nome de projeto, volume próprio e fora da rede do ecossistema, para não disputar nome com o que está em uso. A primeira tentativa falhou de um jeito útil: a chave não podia pedir o servidor MCP porque o time dela não o liberava, uma permissão que eu também tinha marcado pela interface sem perceber. Com ela na descrição, o bootstrap criou tudo, a segunda execução não mudou nada, e o servidor e os agentes vieram do arquivo.
+
 ## O que ainda não resolvi
 
 Os aliases de modelo estão configurados e nenhum recebeu uma chamada real, porque as chaves de Gemini, Claude e LangSmith ainda estão vazias no `.env`. Também não conferi os identificadores de Claude e do embedding no catálogo dos provedores. O callback do LangSmith está ligado sem nenhum trace enviado, e o fallback entre provedores nunca foi disparado, então os dois são hoje apenas configuração.
@@ -81,3 +89,4 @@ Fora os modelos, ficam estas pendências:
 - Passar os cadastros da interface para o `config.yaml` fica para quando tudo estiver configurado. Ainda não defini o que entra primeiro nem como migrar sem perder o que já está no banco.
 - O segundo servidor MCP, o do RAG, ainda não existe. Quando existir, ele entra pela interface, como o primeiro.
 - O Postgres na `agentes-net` responde a qualquer container da rede que tenha a senha de um papel. Se outro projeto ganhar papel próprio, cada um precisa do seu schema e do seu script em `postgres/migracoes/`.
+- O gateway em uso ainda lê o servidor e os agentes do banco. Para valer o arquivo, o cadastro da interface tem de sair, porque um registro no banco com o mesmo nome vence o do arquivo, e as chaves precisam apontar para o id novo dos agentes.
