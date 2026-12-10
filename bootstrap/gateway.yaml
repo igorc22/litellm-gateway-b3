@@ -1,0 +1,32 @@
+# O que o bootstrap cria pela API de administração: o que o config.yaml não aceita (bootstrap/inventario.md).
+# Caminhos relativos à raiz deste repositório, supondo os projetos lado a lado na mesma pasta.
+# O valor de cada chave vem do .env do projeto dono, para nenhum .env mudar depois do bootstrap.
+
+times:
+  - alias: projeto_pessoal
+    modelos: [all-proxy-models]
+    # Sem isto a chave não pode pedir servidor MCP: o time limita o que as chaves dele enxergam.
+    mcp_servers: [all-proxy-mcpservers]
+
+chaves:
+  - alias: carteira_b3
+    time: projeto_pessoal
+    valor:
+      env: ../pipeline-analise-carteira-investimentos/.env
+      variavel: LITELLM_API_KEY
+    modelos: [gemini-flash, gemini-pro, claude-sonnet, embedding]
+    orcamento_usd: 2.0
+    mcp:
+      b3_finance: [get_stock_quote, get_historical_prices, get_company_profile, get_cdi_history, get_fundamental_data]
+    agentes: [pipeline-b3-mcp]
+
+  - alias: pipeline_inteligencia_b3
+    time: projeto_pessoal
+    valor:
+      env: ../pipeline-inteligencia-financeira-b3-mcp/.env
+      variavel: LITELLM_API_KEY
+    modelos: [gemini-flash, gemini-pro]
+    orcamento_usd: 5.0
+    mcp:
+      b3_finance: ["*"]
+    agentes: []

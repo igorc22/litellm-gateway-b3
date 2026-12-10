@@ -30,7 +30,7 @@ Origem: **arquivo** (já sobe com o `config.yaml`, o `models.yaml` ou o `.env`),
 
 | Item | O que é | Quem usa | Origem | Destino |
 | :--- | :--- | :--- | :--- | :--- |
-| time `projeto_pessoal` | time das duas chaves, com `all-proxy-models` e sem orçamento | as chaves | interface | script |
+| time `projeto_pessoal` | time das duas chaves, com `all-proxy-models`, todos os servidores MCP (`all-proxy-mcpservers`) e sem orçamento; sem a permissão de MCP do time, a chave não pode pedir servidor | as chaves | interface | script |
 | chave `carteira_b3` | conta de serviço no time; modelos `gemini-flash`, `gemini-pro`, `claude-sonnet` e `embedding`; tools `get_stock_quote`, `get_historical_prices`, `get_company_profile`, `get_cdi_history` e `get_fundamental_data`; agente `pipeline-b3-mcp`; limite de US$ 2,00 sem renovação | `LITELLM_API_KEY` da carteira | interface e API (`/key/update` em 2026-12-08 a 2026-12-10) | script, com o valor do `.env` da carteira |
 | chave `pipeline_inteligencia_b3` | conta de serviço no time; modelos `gemini-flash` e `gemini-pro`; todas as tools do `b3_finance` (`*`); limite de US$ 5,00 sem renovação | `LITELLM_API_KEY` do `pipeline-inteligencia-financeira-b3-mcp` | interface e API | script, com o valor do `.env` daquele projeto |
 

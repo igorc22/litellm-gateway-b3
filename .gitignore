@@ -11,3 +11,6 @@ mcp_b3.log
 
 # Planos e specs do superpowers ficam em .claude/docs/ (locais)
 docs/superpowers/
+
+# Config gerado pelo teste do bootstrap
+bootstrap/teste/config.gerado.yaml
