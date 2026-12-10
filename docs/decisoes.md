@@ -76,6 +76,14 @@ O servidor e os agentes foram para um arquivo próprio, incluído no de configur
 
 Testei num segundo gateway, com outro nome de projeto, volume próprio e fora da rede do ecossistema, para não disputar nome com o que está em uso. A primeira tentativa falhou de um jeito útil: a chave não podia pedir o servidor MCP porque o time dela não o liberava, uma permissão que eu também tinha marcado pela interface sem perceber. Com ela na descrição, o bootstrap criou tudo, a segunda execução não mudou nada, e o servidor e os agentes vieram do arquivo.
 
+## Um juiz contra recomendação, só observando
+
+A carteira tem um detector em código que pega recomendação dita do jeito óbvio, mas deixa passar juízo dito de outro modo, como "exige cautela na alocação" ou "a carteira fica mais diversificada". Para isso pus um segundo filtro aqui: um modelo juiz que lê a resposta e dá uma nota contra um critério escrito em português.
+
+O juiz mora em arquivo, incluído no de configuração, e roda só registrando: julga depois que a resposta sai, sem atrasar nem bloquear, e o veredito fica nos logs de gasto da chamada. Eu queria ligá-lo à chave da carteira, mas guardrail por chave é recurso da versão paga, e o gateway recusa sem licença. O caminho que sobrou foi a própria carteira pedir o juiz em cada chamada, que o gateway aceita. O custo é que o filtro deixa de ser imposto aqui e passa a depender de quem chama.
+
+Dois detalhes da versão me custaram tempo. Os pesos dos critérios precisam somar 100, e com peso errado o gateway sobe sem o juiz e só avisa no log, o que é fácil de não ver porque a listagem continua mostrando o guardrail. E a chamada do próprio juiz não entra nos logs de gasto, então o custo dele só aparece na conta do provedor.
+
 ## O que ainda não resolvi
 
 Os aliases de modelo estão configurados e nenhum recebeu uma chamada real, porque as chaves de Gemini, Claude e LangSmith ainda estão vazias no `.env`. Também não conferi os identificadores de Claude e do embedding no catálogo dos provedores. O callback do LangSmith está ligado sem nenhum trace enviado, e o fallback entre provedores nunca foi disparado, então os dois são hoje apenas configuração.
@@ -90,3 +98,4 @@ Fora os modelos, ficam estas pendências:
 - O segundo servidor MCP, o do RAG, ainda não existe. Quando existir, ele entra pela interface, como o primeiro.
 - O Postgres na `agentes-net` responde a qualquer container da rede que tenha a senha de um papel. Se outro projeto ganhar papel próprio, cada um precisa do seu schema e do seu script em `postgres/migracoes/`.
 - O gateway em uso ainda lê o servidor e os agentes do banco. Para valer o arquivo, o cadastro da interface tem de sair, porque um registro no banco com o mesmo nome vence o do arquivo, e as chaves precisam apontar para o id novo dos agentes.
+- O juiz contra recomendação não bloqueia e depende de a carteira pedi-lo. Para impor, as saídas são a licença paga ou ligá-lo a toda chamada, o que inclui as do pipeline.

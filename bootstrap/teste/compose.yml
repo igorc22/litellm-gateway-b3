@@ -22,6 +22,7 @@ services:
       # O config.yaml de uso, com o servidores.yaml incluído: gerado pelo rodar.sh, fora do git.
       - ./config.gerado.yaml:/app/config.yaml:ro
       - ../../models.yaml:/app/models.yaml:ro
+      - ../../guardrails.yaml:/app/guardrails.yaml:ro
       - ../../servidores.yaml:/app/servidores.yaml:ro
     depends_on:
       postgres:

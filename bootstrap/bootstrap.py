@@ -126,6 +126,7 @@ def garantir_chaves(gateway: Gateway, chaves: list[dict], times: dict[str, str],
             "models": sorted(chave["modelos"]),
             "max_budget": chave.get("orcamento_usd"),
             "object_permission": _permissao_desejada(chave, servidores, agentes),
+            "guardrails": sorted(chave.get("guardrails", [])),
         }
         atual = por_alias.get(alias)
         if atual is None:
@@ -144,6 +145,8 @@ def garantir_chaves(gateway: Gateway, chaves: list[dict], times: dict[str, str],
                 ("models", sorted(atual.get("models") or [])),
                 ("max_budget", atual.get("max_budget")),
                 ("object_permission", _permissao_atual(atual)),
+                # A chave guarda a lista de guardrails nos metadados.
+                ("guardrails", sorted((atual.get("metadata") or {}).get("guardrails") or [])),
             )
             if valor_atual != desejado[campo]
         ]
