@@ -122,9 +122,9 @@ Por que não `host.docker.internal`: o MCP publica a porta só em `127.0.0.1`, e
 
 Servidores MCP e agentes A2A foram cadastrados pela UI e ficam no Postgres. A mesma configuração está agora em `servidores.yaml`; o gateway em uso passa a lê-la quando o `config.yaml` incluir esse arquivo e os cadastros da UI saírem do banco, porque um cadastro no banco com o mesmo nome vence o do arquivo. O teste do bootstrap já sobe com ele. O gateway de MCP responde em `http://localhost:4000/mcp/` e o de A2A em `http://localhost:4000/a2a/<agente>`, ambos com a chave virtual do chamador.
 
-![Aba Agents da UI do LiteLLM com o agente pipeline-b3 cadastrado e o status Needs Setup](docs/img/litellm-ui-agents.png)
+![Aba Agents da UI do LiteLLM com o pipeline-b3-mcp ativo e o pipeline-b3 em Needs Setup](docs/img/litellm-ui-agents.png)
 
-O `pipeline-b3` está cadastrado na aba Agents, apontando para `http://pipeline-b3:10001` pela rede `agentes-net`. O status `Needs Setup` não diz respeito ao servidor: a UI o mostra enquanto o agente não tem chave virtual associada nem JWT configurado. A captura é anterior ao `pipeline-b3-mcp`, também cadastrado, que lê modelo e dados só pelo gateway e é o destino da carteira.
+O `pipeline-b3` está cadastrado na aba Agents, apontando para `http://pipeline-b3:10001` pela rede `agentes-net`. O status `Needs Setup` não diz respeito ao servidor: a UI o mostra enquanto o agente não tem chave virtual associada nem JWT configurado. O `pipeline-b3-mcp`, que aparece como `Active`, lê modelo e dados só pelo gateway e é o destino da carteira.
 
 ## Pendências e cuidados
 
