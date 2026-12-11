@@ -1,7 +1,7 @@
-# Guardrails do gateway, incluídos no config.yaml. A ligação a uma chave fica na própria chave
-# (campo guardrails), gravada pelo bootstrap/bootstrap.py a partir do bootstrap/gateway.yaml.
+# Guardrails do gateway, incluídos no config.yaml. Guardrail por chave exige LiteLLM Enterprise, então
+# quem quer o juiz o pede no corpo da chamada (campo guardrails), como a carteira faz.
 guardrails:
-  # Camada não determinística contra recomendação de valor mobiliário, só na chave da carteira. A
+  # Camada não determinística contra recomendação de valor mobiliário, pedida pela carteira em cada chamada de modelo dela. A
   # camada determinística é o detector em código da carteira, que vê o relatório final. Por ora o juiz
   # só registra (logging_only, on_failure log): o veredito vai para os metadados da chamada.
   - guardrail_name: juiz-de-recomendacao

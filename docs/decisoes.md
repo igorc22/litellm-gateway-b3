@@ -26,6 +26,8 @@ O servidor MCP nasceu para ser usado direto pelo cliente, e eu quis manter isso.
 
 Nada disso muda o caminho dos agentes. O pipeline continua falando direto com o MCP, e todo cliente mantém a flag que desliga o gateway e chama o provedor ou o MCP sem intermediário. Se o proxy cair, a análise não pode cair junto.
 
+Os clientes que vieram depois não seguiram isso. A carteira e o `pipeline-b3-mcp` nasceram sem a flag: o gateway é o único caminho deles, e se ele cair, os dois param. Só o pipeline original continua fora do gateway, e a conta do prefixo, na seção sobre as tools, só valeria para ele.
+
 ## Uma rede só do ecossistema
 
 Cada projeto tem o próprio compose, então o container do LiteLLM precisava de um caminho até o do MCP. A primeira ideia foi `host.docker.internal`. Ela falha enquanto o MCP publicar a porta apenas em `127.0.0.1`, e ele publica assim de propósito: o servidor não tem login e cada chamada gasta cota das APIs. Um container não alcança uma porta que o host escuta só no loopback, e o erro que aparece no cadastro é de conexão, sem nenhuma pista sobre a rede. Abrir a porta para a rede local resolveria e deixaria um servidor sem autenticação exposto, então descartei.
@@ -86,16 +88,12 @@ Dois detalhes da versão me custaram tempo. Os pesos dos critérios precisam som
 
 ## O que ainda não resolvi
 
-Os aliases de modelo estão configurados e nenhum recebeu uma chamada real, porque as chaves de Gemini, Claude e LangSmith ainda estão vazias no `.env`. Também não conferi os identificadores de Claude e do embedding no catálogo dos provedores. O callback do LangSmith está ligado sem nenhum trace enviado, e o fallback entre provedores nunca foi disparado, então os dois são hoje apenas configuração.
+O fallback para o `claude-sonnet` está configurado e nunca foi disparado. Por ser um projeto de estudo, a `ANTHROPIC_API_KEY` fica vazia, e uma queda do Gemini derruba a chamada em vez de cair no Claude.
 
-Fora os modelos, ficam estas pendências:
+Fora isso, ficam estas pendências:
 
-- Tudo o que chamei até aqui usou a chave de administrador. Falta uma chave virtual por agente, com orçamento e a lista de tools que ela pode usar, que é o motivo de ter um gateway.
 - O MCP segue sem autenticação, e dentro da `agentes-net` qualquer container que entre na rede o alcança. O gateway não protege esse caminho.
-- Só testei uma tool de dados abertos. As de cotação e de notícias dependem das chaves da Brapi e da Tavily, e ainda não passaram pelo gateway.
-- O agente A2A está cadastrado, mas nenhuma chamada passou por ele, e ele ainda não tem chave virtual. Falta também propagar o trace context nessa chamada, para o LangSmith juntar os dois lados.
-- Passar os cadastros da interface para o `config.yaml` fica para quando tudo estiver configurado. Ainda não defini o que entra primeiro nem como migrar sem perder o que já está no banco.
-- O segundo servidor MCP, o do RAG, ainda não existe. Quando existir, ele entra pela interface, como o primeiro.
+- O segundo servidor MCP, o do RAG, ainda não existe. Quando existir, ele entra no `servidores.yaml`, ao lado do primeiro.
 - O Postgres na `agentes-net` responde a qualquer container da rede que tenha a senha de um papel. Se outro projeto ganhar papel próprio, cada um precisa do seu schema e do seu script em `postgres/migracoes/`.
 - O gateway em uso ainda lê o servidor e os agentes do banco. Para valer o arquivo, o cadastro da interface tem de sair, porque um registro no banco com o mesmo nome vence o do arquivo, e as chaves precisam apontar para o id novo dos agentes.
 - O juiz contra recomendação não bloqueia e depende de a carteira pedi-lo. Para impor, as saídas são a licença paga ou ligá-lo a toda chamada, o que inclui as do pipeline.

@@ -34,7 +34,7 @@ services:
       timeout: 10s
       retries: 5
       start_period: 60s
-    # default: fala com o postgres e o redis, que ficam só nessa rede privada.
+    # default: fala com o postgres e o redis. O postgres também está na agentes-net, para a memória da carteira.
     # agentes-net: chega nos servidores MCP e nos agentes A2A dos outros projetos, por apelido DNS
     # (ex.: http://mcp-b3:8000/mcp).
     networks:
@@ -61,7 +61,7 @@ services:
       agentes-net:
         aliases:
           - postgres-agentes
-    # Sem `ports`: só a rede do Compose enxerga o banco. Para um cliente SQL, descomente:
+    # Sem `ports`: o banco não abre porta no host. Para um cliente SQL, descomente:
     # ports:
     #   - "127.0.0.1:5432:5432"
     healthcheck:
